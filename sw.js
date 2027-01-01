@@ -1,4 +1,4 @@
-const C='mon-budget-v1',F=['./','icones/barres-marine-192.png'];
+const C='mon-budget-v1',F=['./','icones/barres-marine-192.png','polices/titres.woff2','polices/texte.woff2'];
 addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));skipWaiting()});
 addEventListener('activate',e=>e.waitUntil(clients.claim()));
 /* réseau d'abord, copie locale si pas de connexion ; ne touche à aucun autre site */

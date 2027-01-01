@@ -15,12 +15,14 @@ try{var v=localStorage.getItem('mon-budget-icone');if(/^[a-z]+-[a-z]+$/.test(v))
 [['manifest','.webmanifest'],['icon','-192.png'],['apple-touch-icon','-192.png']].forEach(function(x){var l=document.createElement('link');l.rel=x[0];l.href='icones/'+ICON+x[1];document.head.appendChild(l)});
 </script>
 <style>
+@font-face{font-family:"Red Hat Display";src:url(polices/titres.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:"Red Hat Text";src:url(polices/texte.woff2) format("woff2");font-weight:300 700;font-display:swap}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b1626);--ink:light-dark(#14203a,#eef2f8);--soft:light-dark(#55617a,#a9b5c9);--line:light-dark(#dfe4ec,#26364f);--field:light-dark(#f1f3f7,#17263d);--navy:#0f3460;--blue:#7fb2ee;--pink:#e94560;--green:#00b894;--bar:light-dark(#0f3460,#7fb2ee);--red:light-dark(#c4213e,#ff8095);--ok:light-dark(#00735c,#3fd6b5)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;padding-bottom:96px}
-h1,h2,#left,dialog h2{font-family:system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;padding-bottom:96px}
+h1,h2,#left,dialog h2{font-family:"Red Hat Display",system-ui,sans-serif}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -61,10 +63,10 @@ h3{font-size:16px;margin:22px 0 2px;display:flex;justify-content:space-between;g
 .add{width:100%;border:2px dashed var(--line);border-radius:12px;margin-top:12px;font-weight:600;color:var(--bar)}
 .none{color:var(--soft);padding:20px 0}
 #note{background:#ffd9df;color:#5e0f1e;padding:12px 20px;text-align:center}
-nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:8px 16px calc(10px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;z-index:2}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:8px 16px calc(10px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr 1fr 60px;gap:6px;align-items:center;z-index:2}
 nav button{font-weight:600;color:var(--soft);border-radius:12px;min-height:48px}
 nav [aria-pressed=true]{color:var(--ink);background:var(--field)}
-#plus{background:#d12f4b;color:#fff;padding:0 20px}
+#plus{background:#d12f4b;color:#fff;padding:0;font-size:26px}
 dialog{border:0;border-radius:20px;background:var(--bg);color:var(--ink);padding:20px;width:min(440px,calc(100vw - 24px));margin:max(12px,5vh) auto auto;max-height:calc(100dvh - 24px);overflow:auto}
 dialog::backdrop{background:#050d1acc}
 form{display:grid;gap:14px}
@@ -115,7 +117,7 @@ header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}#pot{top:
 <h2 style="margin-top:28px">Partager</h2><p class="hint" style="margin-top:8px">Envoie l’application à un ami. Il aura son propre budget, vide : tes montants ne sont pas envoyés.</p><div class="act"><button type="button" id="send">Envoyer à un ami</button></div></div></section>
 <section id="ops"><div class="top"><h2>Mes dépenses</h2></div><dl class="sum"><div style="--c:#e94560"><dt>Déjà dépensé</dt><dd id="f1">…</dd></div><div style="--c:#00b894"><dt>Encore en poche</dt><dd id="f2">…</dd></div></dl><div id="opsl"></div></section>
 </main>
-<nav><button data-v="budget" aria-pressed="true">Répartir</button><button id="plus">+ Dépense</button><button data-v="ops" aria-pressed="false">Dépenses</button></nav>
+<nav><button data-v="budget" aria-pressed="true">Répartir</button><button data-v="ops" aria-pressed="false">Dépenses</button><button id="plus" aria-label="Ajouter une dépense">+</button></nav>
 <div id="toast" role="status" hidden><span></span><button>Annuler</button></div>
 
 <dialog id="dop" aria-labelledby="opt"><form id="fop" novalidate>
@@ -192,7 +194,7 @@ function render(){
   $('opsl').innerHTML=[...k.o].sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.at||0)-(a.at||0)).map(x=>{
     const h=x.d!==d?`<h3><span>${esc(day(d=x.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</span></h3>`:'';
     const nm=x.t==='in'?"Rentrée d'argent":known[x.cat]||x.catName||'Autre';
-    return h+`<button class="row" id="o-${esc(x.id)}" data-op="${esc(x.id)}"><b>${esc(x.note||nm)}</b><span class="r ${x.t==='in'?'ok':''}">${x.t==='in'?'+ ':'− '}${eur(x.c)}</span>${x.note?`<small>${esc(nm)}</small>`:''}</button>`}).join('')||'<p class="none">Rien de noté ce mois-ci. Touche « + Ajouter » à chaque dépense.</p>';
+    return h+`<button class="row" id="o-${esc(x.id)}" data-op="${esc(x.id)}"><b>${esc(x.note||nm)}</b><span class="r ${x.t==='in'?'ok':''}">${x.t==='in'?'+ ':'− '}${eur(x.c)}</span>${x.note?`<small>${esc(nm)}</small>`:''}</button>`}).join('')||'<p class="none">Rien de noté ce mois-ci. Touche « + » à chaque dépense.</p>';
   if(focus&&document.activeElement===document.body)$(focus)?.focus({preventScroll:true});
 }
 function patch(k=calc()){

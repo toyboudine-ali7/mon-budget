@@ -110,7 +110,7 @@ header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}#pot{top:
 <main class="in">
 <section id="plan"><div class="top"><h2>Je répartis</h2><button id="edit" class="txt" aria-pressed="false">Gérer les lignes</button></div><div id="planl"><p class="none">Chargement de ton budget…</p></div>
 <div id="safe"><h2>Sauvegarde</h2><p class="hint" style="margin-top:8px">Tes montants restent sur ce téléphone et ne sont envoyés nulle part. Garde une copie de temps en temps : si tu supprimes l’application ou les données du navigateur, ils sont perdus.</p><div class="act"><button type="button" id="save">Sauvegarder</button><button type="button" id="load">Restaurer</button></div><input type="file" id="file" accept=".json,application/json" hidden>
-<h2 style="margin-top:28px">Icône</h2><p class="hint" style="margin-top:8px">Choisis le dessin et la couleur de l’icône sur ton écran d’accueil.</p><div class="act"><button type="button" id="pick2">Changer l’icône</button></div></div></section>
+<h2 style="margin-top:28px">Icône</h2><p class="hint" style="margin-top:8px">Choisis le dessin et la couleur de l’icône sur ton écran d’accueil.</p><div class="act"><button type="button" id="pick2">Changer l’icône</button><button type="button" id="go2" hidden>Installer</button></div></div></section>
 <section id="ops"><div class="top"><h2>Mes dépenses</h2></div><dl class="sum"><div style="--c:#e94560"><dt>Déjà dépensé</dt><dd id="f1">…</dd></div><div style="--c:#00b894"><dt>Encore en poche</dt><dd id="f2">…</dd></div></dl><div id="opsl"></div></section>
 </main>
 <nav><button data-v="budget" aria-pressed="true">Répartir</button><button id="plus">+ Dépense</button><button data-v="ops" aria-pressed="false">Dépenses</button></nav>
@@ -349,18 +349,23 @@ $('pick').onclick=$('pick2').onclick=()=>{pic=ICON.split('-');face();
   $('ichelp').textContent=!app?'Choisis-la avant d’ajouter l’application à ton écran d’accueil.':iOS?'L’iPhone garde l’icône du jour de l’installation. Pour la changer : touche « Sauvegarder », ouvre le site dans Safari, choisis l’icône, ajoute-la à l’écran d’accueil, puis « Restaurer » dans la nouvelle.':'Ton téléphone peut mettre un peu de temps à changer l’icône. Sinon, sauvegarde, puis réinstalle l’application.';
   $('dic').querySelector('.go').hidden=!!(app&&iOS);$('dic').showModal()};
 $('fic').onclick=e=>{const b=e.target.closest('button');if(b?.dataset.m)pic[0]=b.dataset.m;else if(b?.dataset.c)pic[1]=b.dataset.c;else return;face()};
-$('fic').onsubmit=async e=>{e.preventDefault();try{await flush();localStorage.setItem('mon-budget-icone',pic.join('-'));location.reload()}catch(z){$('dic').close();toast(why(z))}};
+$('fic').onsubmit=async e=>{e.preventDefault();try{await flush();localStorage.setItem('mon-budget-icone',pic.join('-'));localStorage.setItem('mon-budget-icone-neuve','1');location.reload()}catch(z){$('dic').close();toast(why(z))}};
 /* installation */
-const tip=t=>{$('inst').hidden=false;$('inst').querySelector('p').textContent=t};
+/* le message d'installation disparaît pour de bon dès que l'icône est choisie ou qu'on le ferme */
+const got=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+let quiet=!!(got('mon-budget-icone')||got('mon-budget-vu'));
+const hush=()=>{quiet=true;$('inst').hidden=true;try{localStorage.setItem('mon-budget-vu','1')}catch(e){}};
+const tip=t=>{if(quiet)return;$('inst').hidden=false;$('inst').querySelector('p').textContent=t};
 let ask=null;
 if(!app){
   if(/iPhone|iPad/.test(navigator.userAgent))tip('Installe d’abord l’application : dans Safari, choisis ton icône, touche Partager, puis « Sur l’écran d’accueil ». Ce que tu saisis ici ne suivra pas dans l’icône.');
   else if(/Android/.test(navigator.userAgent))tip('Pour l’installer : choisis ton icône, ouvre le menu ⋮ du navigateur, puis « Ajouter à l’écran d’accueil ».');
-  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('go').hidden=false;tip('Ajoute Mon budget à ton écran d’accueil.')});
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('go').hidden=$('go2').hidden=false;tip('Ajoute Mon budget à ton écran d’accueil.')});
 }
-$('go').onclick=async()=>{ask?.prompt();await ask?.userChoice;$('inst').hidden=true};
-addEventListener('appinstalled',()=>$('inst').hidden=true);
-$('later').onclick=()=>$('inst').hidden=true;
+$('go').onclick=$('go2').onclick=async()=>{const a=ask;if(!a)return;ask=null;$('go').hidden=$('go2').hidden=true;a.prompt();await a.userChoice;hush()};
+addEventListener('appinstalled',()=>{hush();$('go2').hidden=true});
+$('later').onclick=hush;
+if(!app&&got('mon-budget-icone-neuve')){localStorage.removeItem('mon-budget-icone-neuve');toast(iOS?'Icône choisie. Touche Partager, puis « Sur l’écran d’accueil ».':'Icône choisie. Tu peux installer l’application.')}
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 function listen(){
   unsub?.();ops=null;

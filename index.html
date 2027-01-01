@@ -111,7 +111,8 @@ header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}#pot{top:
 <main class="in">
 <section id="plan"><div class="top"><h2>Je répartis</h2><button id="edit" class="txt" aria-pressed="false">Gérer les lignes</button></div><div id="planl"><p class="none">Chargement de ton budget…</p></div>
 <div id="safe"><h2>Sauvegarde</h2><p class="hint" style="margin-top:8px">Tes montants restent sur ce téléphone et ne sont envoyés nulle part. Garde une copie de temps en temps : si tu supprimes l’application ou les données du navigateur, ils sont perdus.</p><div class="act"><button type="button" id="save">Sauvegarder</button><button type="button" id="load">Restaurer</button></div><input type="file" id="file" accept=".json,application/json" hidden>
-<h2 style="margin-top:28px">Icône</h2><p class="hint" style="margin-top:8px">Choisis le dessin et la couleur de l’icône sur ton écran d’accueil.</p><div class="act"><button type="button" id="pick2">Changer l’icône</button><button type="button" id="go2" hidden>Installer</button></div></div></section>
+<h2 style="margin-top:28px">Icône</h2><p class="hint" style="margin-top:8px">Choisis le dessin et la couleur de l’icône sur ton écran d’accueil.</p><div class="act"><button type="button" id="pick2">Changer l’icône</button><button type="button" id="go2" hidden>Installer</button></div>
+<h2 style="margin-top:28px">Partager</h2><p class="hint" style="margin-top:8px">Envoie l’application à un ami. Il aura son propre budget, vide : tes montants ne sont pas envoyés.</p><div class="act"><button type="button" id="send">Envoyer à un ami</button></div></div></section>
 <section id="ops"><div class="top"><h2>Mes dépenses</h2></div><dl class="sum"><div style="--c:#e94560"><dt>Déjà dépensé</dt><dd id="f1">…</dd></div><div style="--c:#00b894"><dt>Encore en poche</dt><dd id="f2">…</dd></div></dl><div id="opsl"></div></section>
 </main>
 <nav><button data-v="budget" aria-pressed="true">Répartir</button><button id="plus">+ Dépense</button><button data-v="ops" aria-pressed="false">Dépenses</button></nav>
@@ -356,6 +357,9 @@ $('pick').onclick=$('pick2').onclick=()=>{pic=ICON.split('-');
   if(app){$('howp').textContent=(iOS?'L’iPhone':'Le téléphone')+' fixe l’icône au moment de l’installation. Pour en changer, il faut réinstaller l’application :';$('howl').innerHTML=STEPS.map(x=>`<li>${x}</li>`).join('')}
   else{face();$('ichelp').textContent='Choisis-la avant d’ajouter l’application à ton écran d’accueil.'}
   $('dic').showModal()};
+$('send').onclick=async()=>{const url=location.origin+location.pathname,text='Voici une application pour gérer ton budget. Ouvre le lien dans Safari (iPhone) ou Chrome (Android), choisis ton icône, puis ajoute-la à ton écran d’accueil.';
+  if(navigator.share)try{return await navigator.share({title:'Mon budget',text,url})}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+' '+url);toast('Message copié. Colle-le dans une conversation.')}catch(e){toast('Lien à envoyer : '+url)}};
 $('save2').onclick=()=>$('save').click();
 $('copy').onclick=async()=>{const u=location.origin+location.pathname,b=$('copy');try{await navigator.clipboard.writeText(u);b.textContent='Lien copié'}catch(e){$('howp').textContent='Lien à ouvrir : '+u}setTimeout(()=>b.textContent='Copier le lien',2500)};
 $('fic').onclick=e=>{const b=e.target.closest('button');if(b?.dataset.m)pic[0]=b.dataset.m;else if(b?.dataset.c)pic[1]=b.dataset.c;else return;face()};

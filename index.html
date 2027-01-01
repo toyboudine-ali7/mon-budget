@@ -90,6 +90,7 @@ header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}#pot{top:
 #inst{background:#ffe3e8;color:#4d0c19;padding:12px 20px}#inst .in{padding:0;display:flex;gap:12px;align-items:center;justify-content:space-between}#inst p{margin:0;font-size:15px}
 #inst button{font-weight:600;padding:0 12px;border-radius:12px;flex:none}#go{background:#d12f4b;color:#fff}
 #inst .in{flex-wrap:wrap}#inst p{flex:1 1 220px}#pick{background:#fff;color:#4d0c19}
+#how ol{margin:12px 0 16px;padding-left:22px}#how li{margin-bottom:8px}
 .face{display:flex;gap:16px;align-items:center}.face img{width:84px;height:84px;border-radius:20px;border:1px solid var(--line);flex:none}.face p{margin:0}
 .tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.tiles button{padding:0;border-radius:14px;border:3px solid transparent;min-height:0;aspect-ratio:1;overflow:hidden}.tiles img{width:100%;height:100%;display:block;border-radius:10px;border:1px solid var(--line)}
 .tints{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.tints button{min-height:44px;border-radius:12px;border:1px solid var(--line)}
@@ -140,6 +141,7 @@ header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}#pot{top:
 
 <dialog id="dic" aria-labelledby="ict"><form id="fic">
 <h2 id="ict">Mon icône</h2><div class="face"><img id="face" alt="Aperçu de l’icône"><p class="hint" id="ichelp"></p></div>
+<div id="how" hidden><p style="margin:0" id="howp"></p><ol id="howl"></ol><div class="act"><button type="button" id="save2">Sauvegarder</button><button type="button" id="copy">Copier le lien</button></div></div>
 <div class="tiles" id="tiles"></div><div class="tints" id="tints"></div>
 <div class="act"><button type="button" class="x">Fermer</button><button class="go">Utiliser</button></div></form></dialog>
 
@@ -345,9 +347,17 @@ let pic=ICON.split('-');const iOS=/iPhone|iPad/.test(navigator.userAgent);
 const face=()=>{const[m,c]=pic;$('face').src=`icones/${m}-${c}-192.png`;
   $('tiles').innerHTML=Object.entries(MO).map(([k,n])=>`<button type="button" data-m="${k}" aria-label="${n}" aria-pressed="${k===m}"><img src="icones/${k}-${c}-192.png" alt=""></button>`).join('');
   $('tints').innerHTML=Object.entries(CO).map(([k,v])=>`<button type="button" data-c="${k}" aria-label="${k}" aria-pressed="${k===c}" style="background:${v}"></button>`).join('')};
-$('pick').onclick=$('pick2').onclick=()=>{pic=ICON.split('-');face();
-  $('ichelp').textContent=!app?'Choisis-la avant d’ajouter l’application à ton écran d’accueil.':iOS?'L’iPhone garde l’icône du jour de l’installation. Pour la changer : touche « Sauvegarder », ouvre le site dans Safari, choisis l’icône, ajoute-la à l’écran d’accueil, puis « Restaurer » dans la nouvelle.':'Ton téléphone peut mettre un peu de temps à changer l’icône. Sinon, sauvegarde, puis réinstalle l’application.';
-  $('dic').querySelector('.go').hidden=!!(app&&iOS);$('dic').showModal()};
+/* une fois installée, l'application ne peut pas changer sa propre icône : on montre comment la remplacer */
+const STEPS=iOS?['Touche « Sauvegarder » ci-dessous et enregistre le fichier dans Fichiers.','Touche « Copier le lien », puis colle-le dans la barre d’adresse de Safari.','Dans Safari, touche « Changer l’icône » en bas de la page et choisis la nouvelle.','Touche Partager, puis « Sur l’écran d’accueil ».','Ouvre la nouvelle icône, puis touche « Restaurer » en bas de la page et choisis ton fichier.','Vérifie tes montants, puis supprime l’ancienne icône.']
+  :['Touche « Sauvegarder » ci-dessous, par sécurité.','Touche « Copier le lien », puis désinstalle l’application.','Colle le lien dans Chrome, touche « Changer l’icône » en bas de la page et choisis la nouvelle.','Touche « Installer », ou le menu ⋮ puis « Ajouter à l’écran d’accueil ».','Si tes montants ne sont plus là, touche « Restaurer » en bas de la page.'];
+$('pick').onclick=$('pick2').onclick=()=>{pic=ICON.split('-');
+  $('how').hidden=!app;for(const e of[$('tiles'),$('tints'),$('dic').querySelector('.face'),$('dic').querySelector('.go')])e.hidden=!!app;
+  $('ict').textContent=app?'Changer l’icône':'Mon icône';
+  if(app){$('howp').textContent=(iOS?'L’iPhone':'Le téléphone')+' fixe l’icône au moment de l’installation. Pour en changer, il faut réinstaller l’application :';$('howl').innerHTML=STEPS.map(x=>`<li>${x}</li>`).join('')}
+  else{face();$('ichelp').textContent='Choisis-la avant d’ajouter l’application à ton écran d’accueil.'}
+  $('dic').showModal()};
+$('save2').onclick=()=>$('save').click();
+$('copy').onclick=async()=>{const u=location.origin+location.pathname,b=$('copy');try{await navigator.clipboard.writeText(u);b.textContent='Lien copié'}catch(e){$('howp').textContent='Lien à ouvrir : '+u}setTimeout(()=>b.textContent='Copier le lien',2500)};
 $('fic').onclick=e=>{const b=e.target.closest('button');if(b?.dataset.m)pic[0]=b.dataset.m;else if(b?.dataset.c)pic[1]=b.dataset.c;else return;face()};
 $('fic').onsubmit=async e=>{e.preventDefault();try{await flush();localStorage.setItem('mon-budget-icone',pic.join('-'));localStorage.setItem('mon-budget-icone-neuve','1');location.reload()}catch(z){$('dic').close();toast(why(z))}};
 /* installation */
